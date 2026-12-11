@@ -20,15 +20,15 @@ import { Underline } from '@tiptap/extension-underline';
 import { Link } from '@tiptap/extension-link';
 import { Image } from '@tiptap/extension-image';
 import { TextAlign } from '@tiptap/extension-text-align';
-import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import { Highlight } from '@tiptap/extension-highlight';
 import { Subscript } from '@tiptap/extension-subscript';
 import { Superscript } from '@tiptap/extension-superscript';
-import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableHeader } from '@tiptap/extension-table-header';
 import { TableCell } from '@tiptap/extension-table-cell';
+
+import { AccessibilityAttributes, TableWithCaption, TextStyleWithAttributes } from './accessibility-attributes';
 
 import './tiptap-editor.scss';
 
@@ -192,15 +192,16 @@ const buildExtensions = (headingLevels = ALL_HEADING_LEVELS) => [
     }),
     Image.configure({ inline: false, allowBase64: true, HTMLAttributes: { class: 'img-fluid' } }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
-    TextStyle,
+    TextStyleWithAttributes,
     Color,
     Highlight.configure({ multicolor: true }),
     Subscript,
     Superscript,
-    Table.configure({ resizable: true, HTMLAttributes: { class: 'table table-bordered' } }),
+    TableWithCaption.configure({ resizable: true, HTMLAttributes: { class: 'table table-bordered' } }),
     TableRow,
     TableHeader,
     TableCell,
+    AccessibilityAttributes,
 ];
 
 class TiptapMount {
