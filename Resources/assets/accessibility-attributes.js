@@ -8,6 +8,7 @@
  */
 
 import { Extension } from '@tiptap/core';
+import { Plugin } from '@tiptap/pm/state';
 import { Table } from '@tiptap/extension-table';
 import { TextStyle } from '@tiptap/extension-text-style';
 
@@ -63,6 +64,36 @@ export const AccessibilityAttributes = Extension.create({
             { types: GLOBAL_TYPES, attributes: keepAll(GLOBAL_ATTRIBUTES) },
             // What ties a data cell to its header when `scope` cannot say it.
             { types: ['tableHeader', 'tableCell'], attributes: keepAll(['scope', 'headers']) },
+        ];
+    },
+
+    // Enter in the middle of a block copies all its attributes to the second half, and a paste can
+    // bring a block twice: an `id` met a second time would point `aria-labelledby` and `headers` at
+    // two elements. The first block keeps it, the later ones lose it.
+    addProseMirrorPlugins() {
+        return [
+            new Plugin({
+                appendTransaction: (transactions, oldState, newState) => {
+                    if (!transactions.some((transaction) => transaction.docChanged)) {
+                        return null;
+                    }
+                    const seen = new Set();
+                    let transaction = null;
+                    newState.doc.descendants((node, position) => {
+                        const id = node.attrs.id;
+                        if (!id) {
+                            return;
+                        }
+                        if (seen.has(id)) {
+                            transaction = (transaction ?? newState.tr).setNodeAttribute(position, 'id', null);
+                        } else {
+                            seen.add(id);
+                        }
+                    });
+
+                    return transaction;
+                },
+            }),
         ];
     },
 });
