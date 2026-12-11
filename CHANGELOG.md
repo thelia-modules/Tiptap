@@ -4,6 +4,12 @@ All notable changes to the Tiptap WYSIWYG module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] — 2026-12-11
+
+### Fixed
+- Links no longer receive `target="_blank"` and `rel="noopener noreferrer nofollow"` when the editor syncs or saves a text: a link keeps the `target` and `rel` it was saved with, and a link without them stays without them. Before, every link of a text was rewritten as soon as the text was edited, internal links included, which turned them into `nofollow` links.
+- The link button no longer adds `target="_blank"` to a new link.
+
 ## [1.1.1] — 2026-12-11
 
 ### Fixed
