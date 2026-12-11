@@ -188,7 +188,8 @@ const buildExtensions = (headingLevels = ALL_HEADING_LEVELS) => [
     Link.configure({
         openOnClick: false,
         autolink: true,
-        HTMLAttributes: { rel: 'noopener noreferrer nofollow' },
+        // No default target or rel: a link keeps the attributes it was saved with, and none are added to it.
+        HTMLAttributes: { target: null, rel: null },
     }),
     Image.configure({ inline: false, allowBase64: true, HTMLAttributes: { class: 'img-fluid' } }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -575,7 +576,7 @@ class TiptapMount {
             this.editor.chain().focus().extendMarkRange('link').unsetLink().run();
             return;
         }
-        this.editor.chain().focus().extendMarkRange('link').setLink({ href: url, target: '_blank' }).run();
+        this.editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
     }
 
     openImagePrompt() {
