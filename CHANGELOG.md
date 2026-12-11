@@ -4,11 +4,12 @@ All notable changes to the Tiptap WYSIWYG module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.2] — 2026-12-11
+## [1.1.1] — 2026-12-11
 
 ### Fixed
-- Saving a description no longer strips the accessibility attributes written in its HTML source. The editor keeps `id`, `title`, `lang`, `dir`, `role` and the `aria-*` attributes TheliaCMS also keeps (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden`, `aria-current`, `aria-expanded`, `aria-controls`, `aria-live`, `aria-roledescription`) on paragraphs, headings, quotes, lists, images, tables, links and spans; `scope` and `headers` on table cells; and the `<caption>` of a table, which used to become its first row. The caption is kept as written and edited in the HTML source.
+- Saving a description no longer strips the accessibility attributes written in its HTML source. The editor keeps `id`, `title`, `lang`, `dir`, `role` and the `aria-*` attributes TheliaCMS also keeps (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden`, `aria-current`, `aria-expanded`, `aria-controls`, `aria-live`, `aria-roledescription`) on paragraphs, headings, quotes, lists, images, tables, links and spans; `scope` and `headers` on table cells; and the `<caption>` of a table, which used to become its first row. The text of the caption is kept, without the markup inside it, and is edited in the HTML source.
 - A `<span>` without a `style` but with one of these attributes (an icon hidden from screen readers, a few words in another language) keeps its tag.
+- An `id` stays on one block: pressing Enter in a block, or pasting a block twice, no longer gives the same `id` to two blocks.
 
 ## [1.1.0] — 2026-11-04
 
