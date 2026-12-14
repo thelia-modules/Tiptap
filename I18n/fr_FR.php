@@ -80,7 +80,6 @@ return [
     'Only JPEG, PNG, WebP and GIF images are accepted.' => 'Seules les images JPEG, PNG, WebP et GIF sont acceptées.',
     'The file is not a readable image.' => 'Le fichier n\'est pas une image lisible.',
     'The image could not be saved.' => 'L\'image n\'a pas pu être enregistrée.',
-    'Insert image' => 'Insérer une image',
     'Choose a file' => 'Choisir un fichier',
     'or image URL' => 'ou adresse de l\'image',
     'Alternative text' => 'Texte alternatif',
