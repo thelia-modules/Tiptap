@@ -20,7 +20,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Hook\BaseHook;
 use Thelia\Model\ConfigQuery;
-use Thelia\Tools\TokenProvider;
 use Tiptap\Controller\Admin\ImageUploadController;
 use Tiptap\Tiptap;
 
@@ -44,7 +43,6 @@ class WysiwygHookManager extends BaseHook
     public function __construct(
         private readonly RequestStack $requestStack,
         private readonly UrlGeneratorInterface $urlGenerator,
-        private readonly TokenProvider $tokenProvider,
         #[AutowireLocator(['library' => '?'.ImageUploadController::LIBRARY_SERVICE])]
         private readonly ContainerInterface $services,
     ) {
@@ -95,7 +93,7 @@ HTML;
      * Where the editor sends an image, or null when TheliaLibrary is not
      * active: the image button then keeps asking for an address only.
      *
-     * @return array{url: string, token: string, maxBytes: int, accept: list<string>, labels: array<string, string>}|null
+     * @return array{url: string, maxBytes: int, accept: list<string>, labels: array<string, string>}|null
      */
     private function imageUploadConfig(): ?array
     {
@@ -106,7 +104,6 @@ HTML;
         return [
             // Generated, not written: the admin path can differ from /admin.
             'url' => $this->urlGenerator->generate(ImageUploadController::ROUTE),
-            'token' => (string) $this->tokenProvider->assignToken(),
             'maxBytes' => ImageUploadController::MAX_BYTES,
             'accept' => ImageUploadController::ACCEPTED_MIME_TYPES,
             'labels' => $this->imageUploadLabels(),

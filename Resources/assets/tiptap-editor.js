@@ -720,7 +720,7 @@ class TiptapMount {
     }
 
     async uploadImage(file, alt) {
-        const { url, token, maxBytes, accept } = this.options.imageUpload;
+        const { url, maxBytes, accept } = this.options.imageUpload;
         if (accept && accept.length && file.type && !accept.includes(file.type)) {
             throw new Error(this.t('Only JPEG, PNG, WebP and GIF images are accepted.'));
         }
@@ -730,7 +730,7 @@ class TiptapMount {
         const data = new FormData();
         data.append('image', file);
         data.append('alt', alt);
-        data.append('_token', token);
+        data.append('_token', document.querySelector('meta[name="bo-token"]')?.content || '');
         let response;
         try {
             response = await fetch(url, {
