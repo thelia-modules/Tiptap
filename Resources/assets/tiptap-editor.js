@@ -699,15 +699,27 @@ class TiptapMount {
     // their order: inserting one by one would replace the image just inserted,
     // which stays selected.
     async insertUploadedImages(files, pos) {
-        const images = [];
-        for (const file of files) {
-            try {
-                const src = await this.uploadImage(file, '');
-                images.push({ type: 'image', attrs: { src, alt: '' } });
-            } catch (err) {
-                // Nothing is inserted: an image that was not stored is not kept as base64 either.
-                this.showError(`${file.name}: ${err.message}`);
+        // The text may change while the files upload: the drop point follows those changes,
+        // so the images land where they were dropped, or where that place went.
+        const follow = ({ transaction }) => {
+            if (pos !== null && transaction.docChanged) {
+                pos = transaction.mapping.map(pos);
             }
+        };
+        this.editor.on('transaction', follow);
+        const images = [];
+        try {
+            for (const file of files) {
+                try {
+                    const src = await this.uploadImage(file, '');
+                    images.push({ type: 'image', attrs: { src, alt: '' } });
+                } catch (err) {
+                    // Nothing is inserted: an image that was not stored is not kept as base64 either.
+                    this.showError(`${file.name}: ${err.message}`);
+                }
+            }
+        } finally {
+            this.editor.off('transaction', follow);
         }
         if (images.length === 0) {
             return;
