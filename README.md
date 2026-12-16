@@ -47,6 +47,17 @@ Undo / Redo · Bold / Italic / Underline / Strike · Heading H1–H6 dropdown ·
 
 Bootstrap 5 markup with Bootstrap Icons — same look as the rest of the BO Twig templates.
 
+## Images
+
+When the [TheliaLibrary](https://github.com/thelia-modules/TheliaLibrary) module is active, the image button opens a dialog to upload a file (or enter an image URL) with its alternative text, and an image pasted or dropped into the editor is uploaded too. Uploaded images are stored in the media library and inserted with their library URL (`/image-library/…`), so they can be found, reused and deleted from the library screen.
+
+- Endpoint: `POST /admin/tiptap/upload-image` (route `tiptap.upload_image`), fields `image`, `alt` and `_token`; answers `{"id": …, "url": "…"}` or `{"error": "…"}`.
+- Allowed to an administrator who may update at least one of products, contents, folders, brands or categories.
+- JPEG, PNG, WebP and GIF only (read from the file content), up to 10 MB and 10,000 px per side (40 megapixels in all). The PHP `upload_max_filesize` and `post_max_size` settings must allow the size you need.
+- A failed upload shows an error and inserts nothing.
+
+Without TheliaLibrary, the image button asks for an image URL and pasted images are kept inline, as before. Images already stored inline (base64) in a text are left as they are.
+
 ## Configuration
 
 A configuration page is available at **Modules → TipTap → Configure** (`/admin/module/Tiptap`). It exposes a per-field matrix that toggles the editor for the **Summary** (`chapo`) and **Conclusion** (`postscriptum`) fields of each catalogue entity (product, content, folder, brand, category), a free-text list of extra CSS selectors, the editor height, and a live sample editor. The detailed description field is always editable.

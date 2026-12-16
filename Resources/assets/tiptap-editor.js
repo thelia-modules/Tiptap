@@ -251,7 +251,18 @@ class TiptapMount {
                 element: this.editorEl,
                 extensions: buildExtensions(this.options.headingLevels),
                 content: this.textarea.value || '',
-                editorProps: { attributes: { class: 'tiptap-prose' } },
+                editorProps: {
+                    attributes: { class: 'tiptap-prose' },
+                    // A pasted or dropped image file is uploaded instead of being
+                    // kept as base64 in the text. Without an upload endpoint the
+                    // default behaviour is left as it was.
+                    handlePaste: (view, event) => !this.carriesText(event.clipboardData)
+                        && this.handleImageTransfer(event.clipboardData, event, null),
+                    handleDrop: (view, event) => {
+                        const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
+                        return this.handleImageTransfer(event.dataTransfer, event, coords ? coords.pos : null);
+                    },
+                },
                 onUpdate: ({ editor }) => {
                     this.textarea.value = editor.getHTML();
                     this.textarea.dispatchEvent(new Event('input', { bubbles: true }));
@@ -580,12 +591,203 @@ class TiptapMount {
     }
 
     openImagePrompt() {
+        if (this.options.imageUpload) {
+            this.openImageDialog();
+            return;
+        }
         // eslint-disable-next-line no-alert
         const url = window.prompt('Image URL', '');
         if (!url) {
             return;
         }
         this.editor.chain().focus().setImage({ src: url, alt: '' }).run();
+    }
+
+    // Text of the image upload in the interface language, sent by the server; English otherwise.
+    t(text, params = {}) {
+        const labels = (this.options.imageUpload && this.options.imageUpload.labels) || {};
+        let out = labels[text] || text;
+        Object.keys(params).forEach((key) => {
+            out = out.replace(`%${key}%`, params[key]);
+        });
+        return out;
+    }
+
+    // Image dialog: a file to upload, or an address, plus the alternative text.
+    openImageDialog() {
+        const modal = this.ensureModal('tiptap-image-modal', this.t('Insert image'));
+        const body = modal.querySelector('.modal-body');
+        const accept = (this.options.imageUpload.accept || []).join(',');
+        body.innerHTML = `
+            <form class="tiptap-image-form" novalidate>
+                <div class="mb-3">
+                    <label class="form-label" for="tiptap-image-file">${this.escape(this.t('Choose a file'))}</label>
+                    <input class="form-control" type="file" id="tiptap-image-file" accept="${accept}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="tiptap-image-url">${this.escape(this.t('or image URL'))}</label>
+                    <input class="form-control" type="url" id="tiptap-image-url">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="tiptap-image-alt">${this.escape(this.t('Alternative text'))}</label>
+                    <input class="form-control" type="text" id="tiptap-image-alt">
+                    <div class="form-text">${this.escape(this.t('Describes the image for people who cannot see it. Leave empty for a decorative image.'))}</div>
+                </div>
+                <div class="alert alert-danger d-none" role="alert"></div>
+                <button type="submit" class="btn btn-primary">${this.escape(this.t('Insert'))}</button>
+            </form>`;
+        const form = body.querySelector('form');
+        const fileInput = form.querySelector('#tiptap-image-file');
+        const urlInput = form.querySelector('#tiptap-image-url');
+        const altInput = form.querySelector('#tiptap-image-alt');
+        const errorEl = form.querySelector('.alert');
+        const submit = form.querySelector('button[type="submit"]');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorEl.classList.add('d-none');
+            const alt = altInput.value.trim();
+            const file = fileInput.files && fileInput.files[0];
+            const url = urlInput.value.trim();
+            if (!file && !url) {
+                errorEl.textContent = this.t('Choose a file or enter an image URL.');
+                errorEl.classList.remove('d-none');
+                return;
+            }
+            submit.disabled = true;
+            try {
+                const src = file ? await this.uploadImage(file, alt) : url;
+                this.editor.chain().focus().setImage({ src, alt }).run();
+                this.hideModal(modal);
+            } catch (err) {
+                errorEl.textContent = err.message;
+                errorEl.classList.remove('d-none');
+            } finally {
+                submit.disabled = false;
+            }
+        });
+        this.showModal(modal);
+    }
+
+    // Returns true when the transfer held image files and they are being
+    // uploaded, so the editor does not also insert them as base64.
+    handleImageTransfer(transfer, event, pos) {
+        if (!this.options.imageUpload || !transfer || !transfer.files || transfer.files.length === 0) {
+            return false;
+        }
+        const files = Array.from(transfer.files).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) {
+            return false;
+        }
+        event.preventDefault();
+        this.insertUploadedImages(files, pos);
+        return true;
+    }
+
+    // A paste from a word processor carries the text as HTML plus a picture of
+    // it as a file: that is text to paste, not an image to upload.
+    carriesText(transfer) {
+        const html = transfer ? transfer.getData('text/html') : '';
+        if (!html) {
+            return false;
+        }
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        return doc.body.textContent.trim() !== '';
+    }
+
+    // Uploads every file first, then inserts the stored ones in one step and in
+    // their order: inserting one by one would replace the image just inserted,
+    // which stays selected.
+    async insertUploadedImages(files, pos) {
+        // The text may change while the files upload: the drop point follows those changes,
+        // so the images land where they were dropped, or where that place went.
+        const follow = ({ transaction }) => {
+            if (pos !== null && transaction.docChanged) {
+                pos = transaction.mapping.map(pos);
+            }
+        };
+        this.editor.on('transaction', follow);
+        const images = [];
+        try {
+            for (const file of files) {
+                try {
+                    const src = await this.uploadImage(file, '');
+                    images.push({ type: 'image', attrs: { src, alt: '' } });
+                } catch (err) {
+                    // Nothing is inserted: an image that was not stored is not kept as base64 either.
+                    this.showError(`${file.name}: ${err.message}`);
+                }
+            }
+        } finally {
+            this.editor.off('transaction', follow);
+        }
+        if (images.length === 0) {
+            return;
+        }
+        if (pos === null) {
+            this.editor.chain().focus().insertContent(images).run();
+        } else {
+            this.editor.chain().focus().insertContentAt(pos, images).run();
+        }
+    }
+
+    async uploadImage(file, alt) {
+        const { url, maxBytes, accept } = this.options.imageUpload;
+        if (accept && accept.length && file.type && !accept.includes(file.type)) {
+            throw new Error(this.t('Only JPEG, PNG, WebP and GIF images are accepted.'));
+        }
+        if (maxBytes && file.size > maxBytes) {
+            throw new Error(this.t('The image is too large.'));
+        }
+        const data = new FormData();
+        data.append('image', file);
+        data.append('alt', alt);
+        data.append('_token', document.querySelector('meta[name="bo-token"]')?.content || '');
+        let response;
+        try {
+            response = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                body: data,
+                credentials: 'same-origin',
+            });
+        } catch (e) {
+            throw new Error(this.t('The image could not be sent. Check the connection and try again.'));
+        }
+        let payload = null;
+        try {
+            payload = await response.json();
+        } catch (e) {
+            payload = null;
+        }
+        // Without an administrator session the core answers with an HTML page, not JSON.
+        if (!payload && (response.status === 403 || response.redirected)) {
+            throw new Error(this.t('Your session has expired. Reload the page and try again.'));
+        }
+        if (!response.ok || !payload || !payload.url) {
+            throw new Error((payload && payload.error) || this.t('The image could not be uploaded (HTTP %status%).', { status: response.status }));
+        }
+        return payload.url;
+    }
+
+    escape(text) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        return span.innerHTML;
+    }
+
+    showError(message) {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-danger alert-dismissible tiptap-alert';
+        alert.setAttribute('role', 'alert');
+        alert.textContent = message;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn-close';
+        close.setAttribute('aria-label', 'Close');
+        close.addEventListener('click', () => alert.remove());
+        alert.appendChild(close);
+        this.wrapper.insertBefore(alert, this.editorEl);
     }
 
     openCharmap() {
@@ -719,6 +921,8 @@ function bootstrap() {
         editorHeight: config.editorHeight || 320,
         showToolbar: config.showToolbar !== false,
         forcePastingAsText: !!config.forcePastingAsText,
+        // Present only when the server can store images (TheliaLibrary active).
+        imageUpload: config.imageUpload && config.imageUpload.url ? config.imageUpload : null,
     };
 
     const isEligible = (el) => {

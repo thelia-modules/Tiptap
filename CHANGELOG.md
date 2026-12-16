@@ -4,6 +4,13 @@ All notable changes to the Tiptap WYSIWYG module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] — 2026-12-13
+
+### Added
+- Image upload, when the TheliaLibrary module is active: the image button opens a dialog to upload a file or enter an image URL, with its alternative text, and an image pasted or dropped into the editor is uploaded instead of being kept as base64 in the text. Images are stored in the media library and inserted with their library URL. Endpoint `POST /admin/tiptap/upload-image`, announced in 0.1.0.
+- The endpoint accepts an administrator who may update products, contents, folders, brands or categories, checks the session token, and takes JPEG, PNG, WebP and GIF images up to 10 MB, 10,000 px per side and 40 megapixels. A failed upload shows an error and inserts nothing. A paste that carries text (from a word processor) is pasted as text, not uploaded as its preview image.
+- `thelia/thelia-library-module` is suggested in `composer.json`. Without it, nothing changes: the image button asks for an URL and pasted images stay inline.
+
 ## [1.1.2] — 2026-12-11
 
 ### Fixed
