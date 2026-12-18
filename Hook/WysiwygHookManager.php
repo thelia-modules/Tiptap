@@ -25,7 +25,58 @@ use Tiptap\Tiptap;
 
 class WysiwygHookManager extends BaseHook
 {
-    private const IMAGE_UPLOAD_TEXTS = [
+    /**
+     * Texts of the editor interface, keyed by their English text in the script.
+     */
+    public const EDITOR_TEXTS = [
+        'Bold (Ctrl+B)',
+        'Italic (Ctrl+I)',
+        'Underline (Ctrl+U)',
+        'Strike',
+        'Heading',
+        'Paragraph',
+        'Heading %level%',
+        'Align left',
+        'Align center',
+        'Align right',
+        'Justify',
+        'Bullet list',
+        'Ordered list',
+        'Indent',
+        'Outdent',
+        'Insert / edit link',
+        'Remove link',
+        'Insert image',
+        'Text color',
+        'Background color',
+        'Horizontal rule',
+        'Blockquote',
+        'Table',
+        'Inline code',
+        'Source HTML',
+        'Special character',
+        'Fullscreen',
+        'Print',
+        'Preview',
+        'Undo (Ctrl+Z)',
+        'Redo (Ctrl+Y)',
+        'URL',
+        'Image URL',
+        'Close',
+        'Insert 3×3 table',
+        'Add row before',
+        'Add row after',
+        'Add column before',
+        'Add column after',
+        'Delete row',
+        'Delete column',
+        'Toggle header row',
+        'Merge cells',
+        'Split cell',
+        'Delete table',
+    ];
+
+    public const IMAGE_UPLOAD_TEXTS = [
         'Insert image',
         'Choose a file',
         'or image URL',
@@ -76,6 +127,7 @@ class WysiwygHookManager extends BaseHook
             'forcePastingAsText' => '1' === (string) ConfigQuery::read('tiptap.force_pasting_as_text', '0'),
             'locale' => $this->resolveLocale(),
             'assetBaseUrl' => '/tiptap',
+            'labels' => $this->editorLabels(),
             'imageUpload' => $this->imageUploadConfig(),
         ];
 
@@ -108,6 +160,22 @@ HTML;
             'accept' => ImageUploadController::ACCEPTED_MIME_TYPES,
             'labels' => $this->imageUploadLabels(),
         ];
+    }
+
+    /**
+     * The texts of the toolbar, menus and dialogs in the interface language,
+     * keyed by their English text.
+     *
+     * @return array<string, string>
+     */
+    private function editorLabels(): array
+    {
+        $labels = [];
+        foreach (self::EDITOR_TEXTS as $text) {
+            $labels[$text] = $this->trans($text, [], Tiptap::DOMAIN_NAME, $this->resolveLocale());
+        }
+
+        return $labels;
     }
 
     /**

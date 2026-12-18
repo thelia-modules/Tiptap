@@ -159,6 +159,7 @@ class Tiptap extends BaseModule
                 __DIR__.'/Resources/**/*',
                 __DIR__.'/templates/**/*',
                 __DIR__.'/Config/**/*',
+                __DIR__.'/Tests/**/*',
                 __DIR__.'/Tiptap.php',
             ])
             ->autowire(true)
