@@ -357,8 +357,9 @@ class TiptapMount {
         btn.className = 'btn btn-outline-secondary';
         btn.dataset.tiptapAction = item;
         btn.innerHTML = ICONS[item] || `<span>${item}</span>`;
-        btn.setAttribute('title', TITLES[item] || item);
-        btn.setAttribute('aria-label', TITLES[item] || item);
+        const title = this.t(TITLES[item] || item);
+        btn.setAttribute('title', title);
+        btn.setAttribute('aria-label', title);
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             this.runAction(item);
@@ -375,7 +376,7 @@ class TiptapMount {
         toggle.className = 'btn btn-outline-secondary dropdown-toggle';
         toggle.setAttribute('data-bs-toggle', 'dropdown');
         toggle.setAttribute('aria-expanded', 'false');
-        toggle.setAttribute('title', TITLES.heading);
+        toggle.setAttribute('title', this.t(TITLES.heading));
         toggle.innerHTML = `${ICONS.heading}<span class="tiptap-heading-label">${HEADING_LABELS.paragraph}</span>`;
         wrapper.appendChild(toggle);
         this.headingToggle = toggle;
@@ -385,8 +386,8 @@ class TiptapMount {
         const menu = document.createElement('ul');
         menu.className = 'dropdown-menu';
         const items = [
-            { label: 'Paragraph', action: 'paragraph' },
-            ...this.options.headingLevels.map((level) => ({ label: `Heading ${level}`, action: `h${level}` })),
+            { label: this.t('Paragraph'), action: 'paragraph' },
+            ...this.options.headingLevels.map((level) => ({ label: this.t('Heading %level%', { level }), action: `h${level}` })),
         ];
         items.forEach((it) => {
             const li = document.createElement('li');
@@ -431,7 +432,7 @@ class TiptapMount {
         toggle.type = 'button';
         toggle.className = 'btn btn-outline-secondary';
         toggle.innerHTML = ICONS[kind];
-        toggle.setAttribute('title', TITLES[kind]);
+        toggle.setAttribute('title', this.t(TITLES[kind]));
         wrapper.appendChild(toggle);
 
         const input = document.createElement('input');
@@ -464,7 +465,7 @@ class TiptapMount {
         toggle.type = 'button';
         toggle.className = 'btn btn-outline-secondary dropdown-toggle';
         toggle.setAttribute('data-bs-toggle', 'dropdown');
-        toggle.setAttribute('title', TITLES.table);
+        toggle.setAttribute('title', this.t(TITLES.table));
         toggle.innerHTML = ICONS.table;
         wrapper.appendChild(toggle);
 
@@ -488,7 +489,7 @@ class TiptapMount {
             const a = document.createElement('a');
             a.className = 'dropdown-item';
             a.href = '#';
-            a.textContent = it.label;
+            a.textContent = this.t(it.label);
             a.addEventListener('click', (e) => {
                 e.preventDefault();
                 it.action();
@@ -579,7 +580,7 @@ class TiptapMount {
     openLinkPrompt() {
         const previous = this.editor.getAttributes('link').href || '';
         // eslint-disable-next-line no-alert
-        const url = window.prompt('URL', previous);
+        const url = window.prompt(this.t('URL'), previous);
         if (url === null) {
             return;
         }
@@ -596,17 +597,18 @@ class TiptapMount {
             return;
         }
         // eslint-disable-next-line no-alert
-        const url = window.prompt('Image URL', '');
+        const url = window.prompt(this.t('Image URL'), '');
         if (!url) {
             return;
         }
         this.editor.chain().focus().setImage({ src: url, alt: '' }).run();
     }
 
-    // Text of the image upload in the interface language, sent by the server; English otherwise.
+    // Text of the interface in the back office language, sent by the server and keyed by its English text; English otherwise.
     t(text, params = {}) {
-        const labels = (this.options.imageUpload && this.options.imageUpload.labels) || {};
-        let out = labels[text] || text;
+        const labels = this.options.labels || {};
+        const uploadLabels = (this.options.imageUpload && this.options.imageUpload.labels) || {};
+        let out = labels[text] || uploadLabels[text] || text;
         Object.keys(params).forEach((key) => {
             out = out.replace(`%${key}%`, params[key]);
         });
@@ -773,7 +775,7 @@ class TiptapMount {
     escape(text) {
         const span = document.createElement('span');
         span.textContent = text;
-        return span.innerHTML;
+        return span.innerHTML.replace(/"/g, '&quot;');
     }
 
     showError(message) {
@@ -784,14 +786,14 @@ class TiptapMount {
         const close = document.createElement('button');
         close.type = 'button';
         close.className = 'btn-close';
-        close.setAttribute('aria-label', 'Close');
+        close.setAttribute('aria-label', this.t('Close'));
         close.addEventListener('click', () => alert.remove());
         alert.appendChild(close);
         this.wrapper.insertBefore(alert, this.editorEl);
     }
 
     openCharmap() {
-        const modal = this.ensureModal('tiptap-charmap-modal', 'Special character');
+        const modal = this.ensureModal('tiptap-charmap-modal', this.t('Special character'));
         const body = modal.querySelector('.modal-body');
         body.innerHTML = '<div class="d-flex flex-wrap gap-1"></div>';
         const grid = body.firstElementChild;
@@ -810,7 +812,7 @@ class TiptapMount {
     }
 
     openPreview() {
-        const modal = this.ensureModal('tiptap-preview-modal', 'Preview', 'modal-lg');
+        const modal = this.ensureModal('tiptap-preview-modal', this.t('Preview'), 'modal-lg');
         const body = modal.querySelector('.modal-body');
         body.innerHTML = `<div class="tiptap-preview-content">${this.editor.getHTML()}</div>`;
         this.showModal(modal);
@@ -822,7 +824,7 @@ class TiptapMount {
             return;
         }
         const html = this.editor.getHTML();
-        win.document.write(`<!DOCTYPE html><html><head><title>Print</title><style>body{font:14px/1.5 sans-serif;padding:24px;color:#111}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style></head><body>${html}</body></html>`);
+        win.document.write(`<!DOCTYPE html><html><head><title>${this.escape(this.t('Print'))}</title><style>body{font:14px/1.5 sans-serif;padding:24px;color:#111}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style></head><body>${html}</body></html>`);
         win.document.close();
         win.focus();
         win.print();
@@ -862,8 +864,8 @@ class TiptapMount {
             <div class="modal-dialog ${sizeClass}">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">${title}</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <h5 class="modal-title">${this.escape(title)}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${this.escape(this.t('Close'))}"></button>
                     </div>
                     <div class="modal-body"></div>
                 </div>
@@ -921,6 +923,7 @@ function bootstrap() {
         editorHeight: config.editorHeight || 320,
         showToolbar: config.showToolbar !== false,
         forcePastingAsText: !!config.forcePastingAsText,
+        labels: config.labels && typeof config.labels === 'object' ? config.labels : {},
         // Present only when the server can store images (TheliaLibrary active).
         imageUpload: config.imageUpload && config.imageUpload.url ? config.imageUpload : null,
     };
