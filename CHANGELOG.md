@@ -4,6 +4,11 @@ All notable changes to the Tiptap WYSIWYG module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] — 2026-12-18
+
+### Fixed
+- The editor interface follows the language of the back office: toolbar tooltips, heading and table menus, the special character and preview dialogs, and the link and image address prompts are no longer always in English. The texts are sent by the hook in the language of the back office (translation domain `tiptap`, `I18n/<locale>.php`) and a language without translation keeps the English text. French is translated.
+
 ## [1.2.0] — 2026-12-13
 
 ### Added
