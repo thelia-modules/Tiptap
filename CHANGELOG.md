@@ -4,6 +4,11 @@ All notable changes to the Tiptap WYSIWYG module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] — 2026-12-22
+
+### Security
+- Tiptap updated to 3.35 and build dependencies updated for security advisories; `dist/` rebuilt. Tables now carry the `table table-bordered` class set by the editor configuration, and cells no longer get `colspan="1" rowspan="1"`.
+
 ## [1.2.1] — 2026-12-18
 
 ### Fixed
